@@ -21,6 +21,7 @@ export const AdminDashboard = ({
     handleTerminateSession,
     handleAdjustTime,
     sharedLinksProps,
+    recentVisitorsCount = 0,
     handleLogout,
     onOpenSettings
 }) => {
@@ -30,7 +31,10 @@ export const AdminDashboard = ({
         accessType, setAccessType,
         duration, setDuration,
         generatedLink, setGeneratedLink,
-        handleGenerateLink
+        handleGenerateLink,
+        pendingRequests = [],
+        approveRequest,
+        denyRequest
     } = sharedLinksProps;
 
     const [pulseAnim] = useState(new Animated.Value(1));
@@ -84,18 +88,20 @@ export const AdminDashboard = ({
                         gradient={isAdminEnabled ? ['rgba(16, 185, 129, 0.15)', 'rgba(52, 211, 153, 0.05)'] : ['rgba(115, 115, 128, 0.15)', 'rgba(163, 163, 171, 0.05)']}
                     />
                     <StatCard
-                        icon="time"
-                        label="Uptime"
-                        value="24h"
+                        icon="people"
+                        label="24h Visitors"
+                        value={recentVisitorsCount}
                         color={theme.colors.info}
                         gradient={['rgba(59, 130, 246, 0.15)', 'rgba(96, 165, 250, 0.05)']}
                     />
                     <StatCard
-                        icon="flash"
-                        label="Avg Response"
-                        value="45ms"
-                        color={theme.colors.accentCyan}
-                        gradient={['rgba(6, 182, 212, 0.15)', 'rgba(34, 211, 238, 0.05)']}
+                        icon="key"
+                        label="Pending Auth"
+                        value={pendingRequests.length}
+                        color={pendingRequests.length > 0 ? theme.colors.warning : theme.colors.accentCyan}
+                        gradient={pendingRequests.length > 0
+                            ? ['rgba(245, 158, 11, 0.18)', 'rgba(251, 191, 36, 0.06)']
+                            : ['rgba(6, 182, 212, 0.15)', 'rgba(34, 211, 238, 0.05)']}
                     />
                 </View>
 
@@ -130,6 +136,42 @@ export const AdminDashboard = ({
                         />
                     )}
                 </GlassCard>
+
+                {/* Pending Access Requests */}
+                {pendingRequests.length > 0 && (
+                    <GlassCard style={styles.section}>
+                        <View style={styles.cardHeader}>
+                            <View style={styles.cardTitleRow}>
+                                <Ionicons name="shield-half-outline" size={20} color={theme.colors.warning} />
+                                <Text style={styles.cardTitle}>Pending Access Requests ({pendingRequests.length})</Text>
+                            </View>
+                            <Text style={styles.cardSubtitle}>Approve with biometrics or deny</Text>
+                        </View>
+
+                        {pendingRequests.map((req) => (
+                            <View key={req.id} style={[styles.controlRow, { marginTop: 10, paddingTop: 12, borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.08)' }]}>
+                                <View style={styles.controlInfo}>
+                                    <Text style={styles.controlLabel}>{req.userType} • {req.accessType}</Text>
+                                    <Text style={styles.controlSubtext}>Duration: {req.duration} • ID: {req.id.slice(0, 8)}</Text>
+                                </View>
+                                <View style={{ flexDirection: 'row', gap: 8 }}>
+                                    <TouchableOpacity
+                                        onPress={() => denyRequest(req.id)}
+                                        style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: 'rgba(239, 68, 68, 0.15)', borderWidth: 1, borderColor: 'rgba(239, 68, 68, 0.4)' }}
+                                    >
+                                        <Text style={{ color: theme.colors.danger, fontSize: 12, fontWeight: '600' }}>Deny</Text>
+                                    </TouchableOpacity>
+                                    <TouchableOpacity
+                                        onPress={() => approveRequest(req.id, req)}
+                                        style={{ paddingVertical: 8, paddingHorizontal: 12, borderRadius: 8, backgroundColor: 'rgba(16, 185, 129, 0.2)', borderWidth: 1, borderColor: 'rgba(16, 185, 129, 0.5)' }}
+                                    >
+                                        <Text style={{ color: theme.colors.success, fontSize: 12, fontWeight: '600' }}>Approve</Text>
+                                    </TouchableOpacity>
+                                </View>
+                            </View>
+                        ))}
+                    </GlassCard>
+                )}
 
                 {/* Active Sessions List */}
                 <ActiveSessionsList

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import { useCameraPermissions } from 'expo-camera';
-import { onSnapshot, doc } from 'firebase/firestore';
+import { onSnapshot, doc, collection, query, where, Timestamp } from 'firebase/firestore';
 import { db } from './firebase';
 import * as LocalAuthentication from 'expo-local-authentication';
 
@@ -37,6 +37,7 @@ export default function App() {
   const activeSessions = useSessions(user);
   const sharedLinksProps = useSharedLinks(user);
   const [themeSettings, setThemeSettings] = useState(null);
+  const [recentVisitorsCount, setRecentVisitorsCount] = useState(0);
 
   useEffect(() => {
     // Listen for remote toggle changes (e.g. from web logout)
@@ -63,6 +64,16 @@ export default function App() {
       registerForPushNotificationsAsync().then(token => {
         if (token) savePushTokenToFirestore(token);
       });
+
+      const yesterday = Timestamp.fromDate(new Date(Date.now() - 24 * 60 * 60 * 1000));
+      const analyticsQuery = query(collection(db, 'analytics'), where('timestamp', '>=', yesterday));
+      const analyticsUnsub = onSnapshot(analyticsQuery, (snap) => {
+        setRecentVisitorsCount(snap.size);
+      }, () => {});
+
+      return () => analyticsUnsub();
+    } else {
+      setRecentVisitorsCount(0);
     }
   }, [user]);
 
@@ -187,6 +198,7 @@ export default function App() {
       handleTerminateSession={terminateSession}
       handleAdjustTime={adjustSessionTime}
       sharedLinksProps={sharedLinksProps}
+      recentVisitorsCount={recentVisitorsCount}
       handleLogout={handleLogout}
       themeSettings={themeSettings}
       handleUpdateTheme={updateThemeSettings}
