@@ -89,13 +89,13 @@ export const ActiveSessionsList = ({ activeSessions, handleTerminateSession, han
                             <View style={styles.sessionActions}>
                                 <TouchableOpacity
                                     style={styles.timeButton}
-                                    onPress={() => handleAdjustTime(session.id, -15)}
+                                    onPress={() => handleAdjustTime(session.id, -15, isShared)}
                                 >
                                     <Ionicons name="remove-circle-outline" size={16} color={theme.colors.textSecondary} />
                                 </TouchableOpacity>
                                 <TouchableOpacity
                                     style={[styles.timeButton, styles.timeButtonPrimary]}
-                                    onPress={() => handleAdjustTime(session.id, 15)}
+                                    onPress={() => handleAdjustTime(session.id, 15, isShared)}
                                 >
                                     <Ionicons name="add-circle-outline" size={16} color="#000" />
                                 </TouchableOpacity>

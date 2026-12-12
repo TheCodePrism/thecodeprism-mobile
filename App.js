@@ -87,30 +87,41 @@ export default function App() {
     if (scanned) return;
     setScanned(true);
     try {
-      const { qrId, action } = JSON.parse(data);
-      if (action === 'authenticate_admin') {
-        // Biometric Check
-        const hasHardware = await LocalAuthentication.hasHardwareAsync();
-        const isEnrolled = await LocalAuthentication.isEnrolledAsync();
-
-        if (hasHardware && isEnrolled) {
-          const result = await LocalAuthentication.authenticateAsync({
-            promptMessage: 'Authenticate to access Admin Panel',
-            fallbackLabel: 'Enter Passcode',
-          });
-
-          if (!result.success) {
-            Alert.alert('Authentication Failed', 'Biometric verification required.');
-            return;
-          }
-        }
-
-        await authenticateAdminSession(qrId, user.email);
-        Alert.alert('Success', 'Admin panel authenticated for 1 hour!');
-        setIsScannerActive(false);
+      let parsed;
+      try {
+        parsed = JSON.parse(data);
+      } catch {
+        Alert.alert('Invalid QR Code', 'This QR code is not a valid TheCodePrism authentication token.');
+        return;
       }
+
+      const { qrId, action } = parsed || {};
+      if (action !== 'authenticate_admin' || !qrId || typeof qrId !== 'string') {
+        Alert.alert('Unsupported QR Code', 'Please scan the Admin Panel authentication QR code.');
+        return;
+      }
+
+      // Biometric Check
+      const hasHardware = await LocalAuthentication.hasHardwareAsync();
+      const isEnrolled = await LocalAuthentication.isEnrolledAsync();
+
+      if (hasHardware && isEnrolled) {
+        const result = await LocalAuthentication.authenticateAsync({
+          promptMessage: 'Authenticate to access Admin Panel',
+          fallbackLabel: 'Enter Passcode',
+        });
+
+        if (!result.success) {
+          Alert.alert('Authentication Failed', 'Biometric verification required.');
+          return;
+        }
+      }
+
+      await authenticateAdminSession(qrId, user.email);
+      Alert.alert('Success', 'Admin panel authenticated for 1 hour!');
+      setIsScannerActive(false);
     } catch (error) {
-      console.log('Scanned data:', data);
+      Alert.alert('Authentication Error', error?.message || 'Failed to authenticate session. Ensure the QR code is still active.');
     } finally {
       setTimeout(() => setScanned(false), 3000);
     }

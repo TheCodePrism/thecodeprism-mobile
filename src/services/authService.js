@@ -24,15 +24,20 @@ export const updateAdminPanelStatus = async (isEnabled) => {
     }
 };
 
-export const adjustSessionTime = async (sessionId, minutes) => {
-    const sessionRef = doc(db, 'sessions', sessionId);
+export const adjustSessionTime = async (sessionId, minutes, isShared = false) => {
+    const collectionName = isShared ? 'shared_links' : 'sessions';
+    const sessionRef = doc(db, collectionName, sessionId);
     const sessionSnap = await getDoc(sessionRef);
     if (sessionSnap.exists()) {
         const currentExpiry = new Date(sessionSnap.data().expiresAt);
         const newExpiry = new Date(currentExpiry.getTime() + minutes * 60000);
-        await updateDoc(sessionRef, {
-            expiresAt: newExpiry.toISOString()
-        });
+        if (newExpiry.getTime() <= Date.now()) {
+            await deleteDoc(sessionRef);
+        } else {
+            await updateDoc(sessionRef, {
+                expiresAt: newExpiry.toISOString()
+            });
+        }
     }
 };
 
